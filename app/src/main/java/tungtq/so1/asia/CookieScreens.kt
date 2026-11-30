@@ -1,6 +1,7 @@
 package tungtq.so1.asia
 
 import android.webkit.CookieManager
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import tungtq.so1.asia.dl.CookiePlatform
 import tungtq.so1.asia.dl.CookieStore
+import tungtq.so1.asia.dl.Downloader
 
 /** Màn hình chọn nền tảng để lấy cookie, kèm trạng thái đã có/chưa có cookie. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -198,7 +200,13 @@ fun CookieWebViewScreen(platform: CookiePlatform, onClose: () -> Unit) {
                     WebView(ctx).apply {
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
+                        // Giả danh Chrome thật: Facebook/Instagram chặn trang
+                        // đăng nhập trong WebView nhúng (UA mặc định chứa
+                        // "wv") nên trắng trang. 3 WebView còn lại trong app
+                        // đều đã set CHROME_UA, chỉ màn này quên.
+                        settings.userAgentString = Downloader.CHROME_UA
                         webViewClient = SafeWebViewClient()
+                        webChromeClient = WebChromeClient()
                         val cm = CookieManager.getInstance()
                         cm.setAcceptCookie(true)
                         cm.setAcceptThirdPartyCookies(this, true)
