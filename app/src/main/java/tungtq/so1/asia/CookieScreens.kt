@@ -1,7 +1,11 @@
 package tungtq.so1.asia
 
+import android.graphics.Bitmap
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -129,6 +133,10 @@ fun CookiePlatformsScreen(
 fun CookieWebViewScreen(platform: CookiePlatform, onClose: () -> Unit) {
     val context = LocalContext.current
     var webView by remember { mutableStateOf<WebView?>(null) }
+    // Dòng trạng thái chẩn đoán: URL đang tải, tiến độ, lỗi cuối cùng.
+    var pageUrl by remember { mutableStateOf(platform.startUrl) }
+    var loadProgress by remember { mutableIntStateOf(0) }
+    var lastError by remember { mutableStateOf<String?>(null) }
 
     BackHandler {
         val wv = webView
@@ -195,6 +203,12 @@ fun CookieWebViewScreen(platform: CookiePlatform, onClose: () -> Unit) {
             ) {
                 Text("Lưu cookie")
             }
+            Text(
+                "Đang tải: $pageUrl ($loadProgress%)" +
+                    (lastError?.let { "\n$it" } ?: ""),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
             AndroidView(
                 factory = { ctx ->
                     WebView(ctx).apply {
@@ -205,8 +219,52 @@ fun CookieWebViewScreen(platform: CookiePlatform, onClose: () -> Unit) {
                         // "wv") nên trắng trang. 3 WebView còn lại trong app
                         // đều đã set CHROME_UA, chỉ màn này quên.
                         settings.userAgentString = Downloader.CHROME_UA
-                        webViewClient = SafeWebViewClient()
-                        webChromeClient = WebChromeClient()
+                        webViewClient = object : SafeWebViewClient() {
+                            override fun onPageStarted(
+                                view: WebView,
+                                url: String?,
+                                favicon: Bitmap?,
+                            ) {
+                                super.onPageStarted(view, url, favicon)
+                                if (url != null) pageUrl = url
+                                loadProgress = 0
+                                lastError = null
+                            }
+
+                            override fun onPageFinished(view: WebView, url: String?) {
+                                super.onPageFinished(view, url)
+                                if (url != null) pageUrl = url
+                                loadProgress = 100
+                            }
+
+                            override fun onReceivedError(
+                                view: WebView,
+                                request: WebResourceRequest,
+                                error: WebResourceError,
+                            ) {
+                                super.onReceivedError(view, request, error)
+                                if (request.isForMainFrame) {
+                                    lastError = "Lỗi ${error.errorCode}: ${error.description}"
+                                }
+                            }
+
+                            override fun onReceivedHttpError(
+                                view: WebView,
+                                request: WebResourceRequest,
+                                errorResponse: WebResourceResponse,
+                            ) {
+                                super.onReceivedHttpError(view, request, errorResponse)
+                                if (request.isForMainFrame) {
+                                    lastError = "HTTP ${errorResponse.statusCode}: ${request.url}"
+                                }
+                            }
+                        }
+                        webChromeClient = object : WebChromeClient() {
+                            override fun onProgressChanged(view: WebView, newProgress: Int) {
+                                super.onProgressChanged(view, newProgress)
+                                loadProgress = newProgress
+                            }
+                        }
                         val cm = CookieManager.getInstance()
                         cm.setAcceptCookie(true)
                         cm.setAcceptThirdPartyCookies(this, true)

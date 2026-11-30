@@ -12,8 +12,8 @@ android {
         applicationId = "tungtq.so1.asia"
         minSdk = 26
         targetSdk = 35
-        versionCode = 25
-        versionName = "0.2.22"
+        versionCode = 26
+        versionName = "0.2.23"
 
         ndk {
             // youtubedl-android nhúng Python/FFmpeg cho cả 4 kiến trúc

@@ -17,8 +17,10 @@ enum class CookiePlatform(
 ) {
     FACEBOOK(
         label = "Facebook",
-        startUrl = "https://www.facebook.com/",
-        cookieUrls = listOf("https://www.facebook.com/"),
+        // Mở thẳng trang đăng nhập mobile: www.facebook.com chuyển hướng
+        // sang m.facebook.com rồi trắng trang trong WebView (0.2.22).
+        startUrl = "https://m.facebook.com/login/",
+        cookieUrls = listOf("https://www.facebook.com/", "https://m.facebook.com/"),
         cookieDomain = ".facebook.com",
         hint = "Đăng nhập tài khoản Facebook trong trang này, đợi đăng nhập xong rồi bấm Lưu cookie. Cần cho video giới hạn độ tuổi hoặc chỉ xem được khi đăng nhập.",
     ),
